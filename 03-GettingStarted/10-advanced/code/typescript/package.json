@@ -1,0 +1,31 @@
+{
+  "name": "typescript",
+  "version": "1.0.0",
+  "main": "./build/app.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node ./build/app.js",
+    "test": "npm run build && node --test test/server.test.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "typescript": "^5.8.3",
+    "zod": "^4.6.7",
+    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/core": "2.4.0",
+    "@modelcontextprotocol/node": "2.1.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.1"
+  },
+  "overrides": {
+    "cross-spawn": "https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/f408280b07671b1c24d22c7282259016da80403a"
+  },
+  "engines": {
+    "node": ">=26.14.0"
+  }
+}
