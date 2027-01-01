@@ -1,6 +1,19 @@
 (function () {
   var root = document.body.dataset.root, page = document.body.dataset.page, $ = function (id) { return document.getElementById(id); };
 
+  // Nhớ chỗ đang đọc. Chỉ đọc tiếp khi mới vào site; bấm liên kết trong site, tải lại hay quay lại thì giữ cách chạy thường.
+  function get(store, k) { try { return JSON.parse(window[store].getItem(k)); } catch (e) { return null; } }
+  function put(store, k, v) { try { window[store].setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function exists(nodes, p) { return nodes.some(function (n) { return n[1] === p || exists(n[2] || [], p); }); }
+  var HOME = 'index.html', read = get('localStorage', 'read') || {}, last = get('localStorage', 'last');
+  var type = (performance.getEntriesByType('navigation')[0] || {}).type;
+  var entering = type === 'navigate' && !location.hash && document.referrer.indexOf(location.origin + '/') !== 0;
+  if (page === HOME && entering && last && last !== HOME && exists(window.NAV, last)) {
+    put('sessionStorage', 'resume', last); location.replace(root + last); return;
+  }
+  var resume = entering || get('sessionStorage', 'resume') === page;
+  put('sessionStorage', 'resume', null);
+
   // Mục lục bên trái
   function holds(n) { return n[1] === page || (n[2] || []).some(holds); }
   function list(nodes) {
@@ -8,6 +21,7 @@
     nodes.forEach(function (n) {
       var li = document.createElement('li'), row = document.createElement('div'), a = document.createElement('a');
       row.className = 'row'; a.href = root + n[1]; a.textContent = n[0];
+      if (read[n[1]] && n[1] !== HOME) { a.className = 'seen'; a.title = 'Đã mở'; }
       if (n[1] === page) a.setAttribute('aria-current', 'page');
       row.append(a); li.append(row);
       if (n[2]) {
@@ -34,13 +48,40 @@
     draw();
   };
 
+  // Lưu vị trí theo tiêu đề gần nhất, để vẫn đúng khi đổi cỡ màn hình hoặc sơ đồ vẽ xong làm trang dài ra
+  var heads = [].slice.call(document.querySelectorAll('article :is(h1,h2,h3,h4)[id]')), pos = read[page], timer;
+  function save() {
+    clearTimeout(timer); timer = 0;
+    var at = ['', Math.round(scrollY)];
+    heads.forEach(function (h) {
+      var top = h.getBoundingClientRect().top;
+      if (h.getClientRects().length && top <= 80) at = [h.id, Math.round(-top)];
+    });
+    // Đọc lại trước khi ghi để không xóa tiến độ của tab khác
+    read = get('localStorage', 'read') || {}; read[page] = at; put('localStorage', 'read', read);
+    put('localStorage', 'last', page);
+  }
+  function restore() {
+    if (!resume || !pos) return;
+    var h = pos[0] && document.getElementById(pos[0]);
+    if (pos[0] && !h) return;
+    scrollTo(0, (h ? h.getBoundingClientRect().top + scrollY : 0) + pos[1]);
+  }
+  if (page !== HOME) {
+    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (e) { addEventListener(e, function () { resume = false; }, { passive: true }); });
+    restore(); addEventListener('load', restore);
+    put('localStorage', 'last', page); if (!pos) save();
+    addEventListener('scroll', function () { if (!timer) timer = setTimeout(save, 400); }, { passive: true });
+    addEventListener('pagehide', save);
+  }
+
   // Sơ đồ
   var dia = [].slice.call(document.querySelectorAll('.mermaid')); dia.forEach(function (d) { d._src = d.textContent; });
   function draw() {
     if (!window.mermaid || !dia.length) return;
     mermaid.initialize({ startOnLoad: false, theme: dark() ? 'dark' : 'neutral' });
     dia.forEach(function (d) { d.removeAttribute('data-processed'); d.textContent = d._src; });
-    mermaid.run({ nodes: dia }).catch(function (e) { console.error('mermaid', e); });
+    mermaid.run({ nodes: dia }).then(restore).catch(function (e) { console.error('mermaid', e); });
   }
   draw();
 

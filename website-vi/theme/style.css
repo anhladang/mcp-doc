@@ -28,6 +28,7 @@ a{color:var(--link)}
 #nav .row{display:flex;align-items:flex-start}
 #nav a{flex:1;padding:6px 8px;border-radius:6px;color:var(--fg);text-decoration:none;overflow-wrap:anywhere}
 #nav a:hover{background:var(--panel)}#nav a[aria-current]{background:var(--mark);font-weight:600}
+#nav a.seen::after{content:" ✓";color:var(--link)}
 #nav button{flex:none;width:28px;height:31px;border:0;background:none;color:var(--soft);cursor:pointer;font-size:12px}
 #nav button[aria-expanded=true]{transform:rotate(90deg)}
 #nav>ul>li>.row>a{font-weight:600}
